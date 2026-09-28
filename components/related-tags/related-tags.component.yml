@@ -24,8 +24,8 @@ props:
             type: string
             title: URL
       examples:
-        - label: "Drupal"
-          href: "/tags/drupal"
+        - - label: "Drupal"
+            href: "/tags/drupal"
     variant:
       type: string
       title: Button style
