@@ -51,3 +51,4 @@ props:
       type: string
       title: Link
       pattern: "^(https?://|[/?#].*)|(.)$"
+      default: ''

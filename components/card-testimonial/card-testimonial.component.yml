@@ -27,6 +27,7 @@ props:
       type: string
       title: Citation link
       pattern: "^(https?://|[/?#].*)|(.)$"
+      default: ''
     align:
       type: string
       title: Alignment

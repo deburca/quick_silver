@@ -33,6 +33,7 @@ props:
       type: string
       title: Link
       pattern: "^(https?://|[/?#].*)|(.)$"
+      default: ''
     size:
       type: string
       title: Button size
