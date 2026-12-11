@@ -113,6 +113,8 @@ jobs:
           done < <(curl -sL \
             "https://api.github.com/repos/deburca/quick_silver/releases" \
             -H "Authorization: Bearer $GH_TOKEN")
+
+      - name: Debug release result
         if: always()
         run: cat /tmp/release_result.log 2>/dev/null || echo "no output"
 
