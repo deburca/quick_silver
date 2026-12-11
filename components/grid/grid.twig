@@ -61,7 +61,9 @@
   })
 %}
 
-<section class="{{ section_classes }}">
+<section class="{{ section.apply({
+    width: width|default('100%')
+  }) }}">
   <div class="{{ grid_content }}">
     <div class="{{ grid_classes }}">
       {% block main_slot %}
