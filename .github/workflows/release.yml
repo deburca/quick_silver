@@ -86,33 +86,35 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_GH }}
         run: |
-          # Get list of tags that exist on Gitea
           gitea_tags=$(git tag --sort=-version:refname)
-
-          # Iterate through GitHub releases to find orphans
-          while IFS= read -r release_info; do
-            gh_tag=$(echo "$release_info" | jq -r '.tag_name')
-            # If this release's tag no longer exists on Gitea, delete it
-            if ! echo "$gitea_tags" | grep -qx "$gh_tag"; then
-              echo "Removing stale release: $gh_tag (tag not on Gitea)"
-              id=$(echo "$release_info" | jq -r '.id')
-              # Delete all assets first (requires individual DELETE per asset)
-              curl -sL -X GET \
-                "https://api.github.com/repos/deburca/quick_silver/releases/$id/assets" \
-                -H "Authorization: Bearer $GH_TOKEN" \
-                | jq -c '.[]' 2>/dev/null | while IFS= read -r asset; do
-                  asset_url=$(echo "$asset" | jq -r '.url')
-                  curl -sL -X DELETE "$asset_url" -H "Authorization: Bearer $GH_TOKEN" > /dev/null 2>&1
-                done
-              # Delete the release
-              curl -sL -X DELETE \
-                "https://api.github.com/repos/deburca/quick_silver/releases/$id" \
-                -H "Authorization: Bearer $GH_TOKEN" > /dev/null 2>&1
-              echo "Deleted release $gh_tag"
+          page=1
+          while true; do
+            # Fetch all releases in a single call (use ?per_page=100 for large repos)
+            response=$(curl -sL "https://api.github.com/repos/deburca/quick_silver/releases?per_page=100&page=$page" \
+              -H "Authorization: Bearer $GH_TOKEN")
+            # If no results, we're done
+            count=$(echo "$response" | jq 'length' 2>/dev/null)
+            if [ "$count" = "0" ] || [ -z "$count" ]; then
+              break
             fi
-          done < <(curl -sL \
-            "https://api.github.com/repos/deburca/quick_silver/releases" \
-            -H "Authorization: Bearer $GH_TOKEN")
+            # Process each release in this page
+            for i in $(seq 0 $((count - 1))); do
+              gh_tag=$(echo "$response" | jq -r ".[$i].tag_name")
+              id=$(echo "$response" | jq -r ".[$i].id")
+              if ! echo "$gitea_tags" | grep -qx "$gh_tag"; then
+                echo "Removing stale release: $gh_tag (tag not on Gitea)"
+                # Delete all assets first
+                curl -sL "https://api.github.com/repos/deburca/quick_silver/releases/$id/assets" \
+                  -H "Authorization: Bearer $GH_TOKEN" | jq -c '.[].url' 2>/dev/null | while IFS= read -r asset_url; do
+                    curl -sL -X DELETE "$asset_url" -H "Authorization: Bearer $GH_TOKEN" > /dev/null 2>&1
+                  done
+                # Delete the release
+                curl -sL -X DELETE "https://api.github.com/repos/deburca/quick_silver/releases/$id" \
+                  -H "Authorization: Bearer $GH_TOKEN" > /dev/null 2>&1
+              fi
+            done
+            page=$((page + 1))
+          done
 
       - name: Debug release result
         if: always()
