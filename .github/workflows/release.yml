@@ -1,0 +1,119 @@
+name: Release to GitHub
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+
+      - name: Get changelog
+        id: changelog
+        run: |
+          # Use git tags since checkout fetches all refs (fetch-depth: 0)
+          PREV_TAG=$(git tag -l 'v*' --sort=-version:refname | grep -v "^${GITHUB_REF_NAME}$" | head -n 1 || true)
+
+          if [ -n "$PREV_TAG" ]; then
+            changelog=$(git log "${PREV_TAG}..${GITHUB_SHA}" --pretty=format:"* %s" 2>/dev/null || echo "")
+          else
+            changelog=""
+          fi
+
+          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          if [ -n "$changelog" ]; then
+            echo "$changelog" >> $GITHUB_OUTPUT
+          fi
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Create or update GitHub Release via API
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GH }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          body=$(echo "${{ steps.changelog.outputs.changelog }}" | sed 's/"/\\"/g')
+
+          # Check if release already exists
+          existing=$(curl -sL "https://api.github.com/repos/deburca/quick_silver/releases/tags/${GITHUB_REF_NAME}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -o /tmp/release.json -w "%{http_code}")
+
+          if [ "$existing" = "200" ]; then
+            # Update existing release
+            id=$(jq -r '.id' /tmp/release.json)
+            echo "Updating existing release #$id"
+            curl -sL \
+              -X PATCH "https://api.github.com/repos/deburca/quick_silver/releases/$id" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -d "{
+                \"tag_name\": \"${GITHUB_REF_NAME}\",
+                \"name\": \"Release ${{ steps.version.outputs.version }}\",
+                \"body\": \"$body\",
+                \"draft\": false,
+                \"prerelease\": false
+              }" >> /tmp/release_result.log 2>&1
+          else
+            # Create new release
+            echo "Creating new release"
+            curl -sL \
+              -X POST "https://api.github.com/repos/deburca/quick_silver/releases" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -d "{
+                \"tag_name\": \"${GITHUB_REF_NAME}\",
+                \"name\": \"Release ${{ steps.version.outputs.version }}\",
+                \"body\": \"$body\",
+                \"draft\": false,
+                \"prerelease\": false
+              }" >> /tmp/release_result.log 2>&1
+          fi
+
+      - name: Debug release result
+        if: always()
+        run: cat /tmp/release_result.log 2>/dev/null || echo "no output"
+
+      - name: Push code to GitHub
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GH }}
+        run: |
+          git remote add gh "https://x-access-token:${GH_TOKEN}@github.com/deburca/quick_silver.git" 2>/dev/null || true
+
+          # Find the local branch HEAD points to
+          local_branch=$(git rev-parse --abbrev-ref HEAD)
+
+          # Check if the remote has a main or master branch
+          remote_main=$(git ls-remote --heads gh main 2>/dev/null)
+          remote_master=$(git ls-remote --heads gh master 2>/dev/null)
+
+          if [ -z "$remote_main" ] && [ -z "$remote_master" ]; then
+            echo "GitHub repo is empty — pushing full clone as main"
+            git push gh HEAD:refs/heads/main --force 2>&1 && echo "Code pushed to GitHub (initial)" || echo "Push failed"
+          else
+            target_branch="main"
+            [ -n "$remote_main" ] || target_branch="master"
+            # Push branch then tags separately (avoids conflicts with release step)
+            git push gh "${local_branch}:${target_branch}" 2>&1 && echo "Branch synced to GitHub" || echo "Branch sync failed"
+            # Then push only new tags (skip existing ones)
+            for tag in $(git tag --sort=-version:refname); do
+              if ! git ls-remote --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+                echo "Pushing tag ${tag}"
+                git push gh "refs/tags/${tag}:refs/tags/${tag}" 2>&1 || true
+              else
+                echo "Tag ${tag} already exists on GitHub, skipping"
+              fi
+            done && echo "Tags synced to GitHub" || echo "Tag sync failed"
+          fi
