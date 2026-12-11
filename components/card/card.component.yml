@@ -65,7 +65,7 @@ props:
     url:
       type: string
       title: Link
-      format: uri-reference
+      pattern: "^(https?://|[/?#].*)|(.)$"
     media:
       $ref: json-schema-definitions://canvas.module/image
       title: Image

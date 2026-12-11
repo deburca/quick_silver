@@ -63,7 +63,7 @@ props:
     button_url:
       type: string
       title: Link
-      format: uri-reference
+      pattern: "^(https?://|[/?#].*)|(.)$"
     button_label:
       type: string
       title: Button label
