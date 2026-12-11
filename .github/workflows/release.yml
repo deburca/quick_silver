@@ -92,8 +92,8 @@ jobs:
         run: |
           git remote add gh "https://x-access-token:${GH_TOKEN}@github.com/deburca/quick_silver.git" 2>/dev/null || true
 
-          # Find the local branch HEAD points to
-          local_branch=$(git rev-parse --abbrev-ref HEAD)
+          # Always push from main (tags are created on the branch)
+          local_branch="main"
 
           # Check if the remote has a main or master branch
           remote_main=$(git ls-remote --heads gh main 2>/dev/null)
@@ -106,10 +106,10 @@ jobs:
             target_branch="main"
             [ -n "$remote_main" ] || target_branch="master"
             # Push branch then tags separately (avoids conflicts with release step)
-            git push gh "${local_branch}:${target_branch}" 2>&1 && echo "Branch synced to GitHub" || echo "Branch sync failed"
+            git push gh "HEAD:${target_branch}" 2>&1 && echo "Branch synced to GitHub" || echo "Branch sync failed"
             # Then push only new tags (skip existing ones)
             for tag in $(git tag --sort=-version:refname); do
-              if ! git ls-remote --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+              if ! git ls-remote --tags gh "refs/tags/${tag}" >/dev/null 2>&1; then
                 echo "Pushing tag ${tag}"
                 git push gh "refs/tags/${tag}:refs/tags/${tag}" 2>&1 || true
               else
