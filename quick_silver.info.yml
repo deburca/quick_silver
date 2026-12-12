@@ -5,7 +5,7 @@ libraries:
   - quick_silver/global
 logo: logo-dark.svg
 description: "A modern and flexible component-based Drupal theme, for building scalable and efficient websites"
-core_version_requirement: ^11
+core_version_requirement: ^11.4 || ^12
 generator: "mercury:1.0.4"
 regions:
   content: Content
