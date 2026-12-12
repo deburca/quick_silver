@@ -16,7 +16,7 @@ props:
     url:
       type: string
       title: Link
-      pattern: "^(https?://|[/?#].*)|(.)$"
+      format: uri-reference
       default: ''
     style:
       type: string
