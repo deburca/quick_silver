@@ -39,6 +39,33 @@ jobs:
           fi
           echo "EOF" >> $GITHUB_OUTPUT
 
+      - name: Push code to GitHub
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GH }}
+        run: |
+          git remote add gh "https://x-access-token:${GH_TOKEN}@github.com/deburca/quick_silver.git" 2>/dev/null || true
+
+          # Always push from main (tags are created on the branch)
+          local_branch="main"
+
+          # Check if the remote has a main or master branch
+          remote_main=$(git ls-remote --heads gh main 2>/dev/null)
+          remote_master=$(git ls-remote --heads gh master 2>/dev/null)
+
+          if [ -z "$remote_main" ] && [ -z "$remote_master" ]; then
+            echo "GitHub repo is empty — pushing full clone as main"
+            git push gh HEAD:refs/heads/main --force 2>&1 && echo "Code pushed to GitHub (initial)" || echo "Push failed"
+          else
+            target_branch="main"
+            [ -n "$remote_main" ] || target_branch="master"
+            # Push branch then tags separately
+            git push gh "HEAD:${target_branch}" 2>&1 && echo "Branch synced to GitHub" || echo "Branch sync failed"
+            # Push tags before the release step so GitHub never creates them itself
+            for tag in $(git tag --sort=-version:refname); do
+              git push gh "refs/tags/${tag}:refs/tags/${tag}" 2>/dev/null && echo "Pushed tag ${tag}" || true
+            done && echo "Tags synced to GitHub" || echo "Tag sync failed"
+          fi
+
       - name: Create or update GitHub Release via API
         env:
           GH_TOKEN: ${{ secrets.RELEASE_GH }}
@@ -61,6 +88,7 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               -d "{
                 \"tag_name\": \"${GITHUB_REF_NAME}\",
+                \"target_commitish\": \"${GITHUB_SHA}\",
                 \"name\": \"Release ${{ steps.version.outputs.version }}\",
                 \"body\": \"$body\",
                 \"draft\": false,
@@ -75,6 +103,7 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               -d "{
                 \"tag_name\": \"${GITHUB_REF_NAME}\",
+                \"target_commitish\": \"${GITHUB_SHA}\",
                 \"name\": \"Release ${{ steps.version.outputs.version }}\",
                 \"body\": \"$body\",
                 \"draft\": false,
@@ -119,30 +148,3 @@ jobs:
       - name: Debug release result
         if: always()
         run: cat /tmp/release_result.log 2>/dev/null || echo "no output"
-
-      - name: Push code to GitHub
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_GH }}
-        run: |
-          git remote add gh "https://x-access-token:${GH_TOKEN}@github.com/deburca/quick_silver.git" 2>/dev/null || true
-
-          # Always push from main (tags are created on the branch)
-          local_branch="main"
-
-          # Check if the remote has a main or master branch
-          remote_main=$(git ls-remote --heads gh main 2>/dev/null)
-          remote_master=$(git ls-remote --heads gh master 2>/dev/null)
-
-          if [ -z "$remote_main" ] && [ -z "$remote_master" ]; then
-            echo "GitHub repo is empty — pushing full clone as main"
-            git push gh HEAD:refs/heads/main --force 2>&1 && echo "Code pushed to GitHub (initial)" || echo "Push failed"
-          else
-            target_branch="main"
-            [ -n "$remote_main" ] || target_branch="master"
-            # Push branch then tags separately (avoids conflicts with release step)
-            git push gh "HEAD:${target_branch}" 2>&1 && echo "Branch synced to GitHub" || echo "Branch sync failed"
-            # Push all tags to GitHub (most will already exist from the release step above)
-            for tag in $(git tag --sort=-version:refname); do
-              git push gh "refs/tags/${tag}:refs/tags/${tag}" 2>/dev/null && echo "Pushed tag ${tag}" || true
-            done && echo "Tags synced to GitHub" || echo "Tag sync failed"
-          fi
