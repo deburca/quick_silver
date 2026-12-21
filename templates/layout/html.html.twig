@@ -29,11 +29,13 @@
   node_type ? 'page-node-type-' ~ (node_type|clean_class),
   db_offline ? 'db-offline'
 ] %}
-{% set html_classes = scheme|default('light') == 'dark' ? ['dark'] : [] %}
+{% set html_classes = {dark: ['dark'], auto: ['scheme-auto']}[scheme|default('light')]|default([]) %}
+{% set color_scheme = {dark: 'dark', auto: 'light dark'}[scheme|default('light')]|default('light') %}
 <!DOCTYPE html>
 <html {{ html_attributes.addClass(html_classes) }}>
   <head>
     <head-placeholder token="{{ placeholder_token }}">
+    <meta name="color-scheme" content="{{ color_scheme }}">
     <title>
       {{ head_title|safe_join(' | ') }}
     </title>

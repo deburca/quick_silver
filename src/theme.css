@@ -9,6 +9,7 @@
  */
 
 :root {
+  color-scheme: light;
   --background: oklch(0.94 0.05 90);
   --foreground: oklch(0.38 0.1 30);
   --card: oklch(1 0 0);
@@ -17,9 +18,9 @@
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.6 0.09 200);
   --secondary-foreground: oklch(0.25 0.04 200);
-  --muted: oklch(0.88 0.03 90);
-  --muted-foreground: oklch(0.45 0.05 30);
-  --accent: oklch(0.6 0.16 38);
+  --muted: oklch(0.905 0.058 85);
+  --muted-foreground: oklch(0.36 0.095 30);
+  --accent: oklch(0.55 0.15 37);
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.5 0.17 28);
   --destructive-foreground: oklch(1 0 0);
@@ -152,24 +153,48 @@
   color: var(--primary);
 }
 
+
+/**
+ * Blog articles: the body of the post sits on an accent section, which is too
+ * saturated for long-form reading, so it gets a warm paper background instead.
+ * The dark color scheme overrides these further down.
+ */
+.page-node-type-blog section > .bg-accent.absolute {
+  background-color: oklch(0.975 0.022 88);
+}
+
+.page-node-type-blog section:has(> .bg-accent.absolute),
+.page-node-type-blog section:has(> .bg-accent.absolute) .text-background:not(.bg-foreground) {
+  color: var(--foreground);
+}
+
+.page-node-type-blog section:has(> .bg-accent.absolute) .text-background a:hover {
+  color: var(--accent);
+}
+
+.page-node-type-blog section:has(> .bg-accent.absolute) blockquote {
+  border-color: var(--accent);
+}
+
 .dark {
-  --background: oklch(0.28 0.06 210);
-  --foreground: oklch(0.95 0.03 90);
-  --card: oklch(0.32 0.05 210);
-  --card-foreground: oklch(0.95 0.03 90);
-  --primary: oklch(0.62 0.1 200);
-  --primary-foreground: oklch(0.18 0.03 200);
-  --secondary: oklch(0.45 0.1 35);
-  --secondary-foreground: oklch(0.95 0.03 90);
-  --muted: oklch(0.36 0.04 210);
-  --muted-foreground: oklch(0.8 0.03 90);
-  --accent: oklch(0.65 0.16 38);
-  --accent-foreground: oklch(0.18 0.03 200);
-  --destructive: oklch(0.6 0.17 28);
-  --destructive-foreground: oklch(0.18 0.03 200);
-  --border: oklch(0.4 0.04 210);
-  --input: oklch(0.4 0.04 210);
-  --ring: oklch(0.62 0.1 200);
+  color-scheme: dark;
+  --background: oklch(0.21 0.022 215);
+  --foreground: oklch(0.91 0.03 90);
+  --card: oklch(0.26 0.026 215);
+  --card-foreground: oklch(0.91 0.03 90);
+  --primary: oklch(0.76 0.09 195);
+  --primary-foreground: oklch(0.19 0.03 215);
+  --secondary: oklch(0.52 0.07 200);
+  --secondary-foreground: oklch(0.97 0.015 90);
+  --muted: oklch(0.3 0.025 215);
+  --muted-foreground: oklch(0.75 0.03 90);
+  --accent: oklch(0.73 0.12 45);
+  --accent-foreground: oklch(0.19 0.03 35);
+  --destructive: oklch(0.68 0.16 28);
+  --destructive-foreground: oklch(0.19 0.03 35);
+  --border: oklch(0.36 0.028 215);
+  --input: oklch(0.38 0.028 215);
+  --ring: oklch(0.76 0.09 195);
   --font-sans: "Outfit", "Helvetica Neue", Arial, Helvetica, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: "Fira Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
@@ -188,4 +213,110 @@
   --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
   --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
   --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 12px 14px -1px hsl(0 0% 0% / 0.1);
+}
+
+/**
+ * "Auto" color scheme: the same palette as .dark, applied when the visitor's
+ * system is in dark mode. Keep the two blocks in sync.
+ */
+@media (prefers-color-scheme: dark) {
+  :root.scheme-auto {
+    color-scheme: dark;
+    --background: oklch(0.21 0.022 215);
+    --foreground: oklch(0.91 0.03 90);
+    --card: oklch(0.26 0.026 215);
+    --card-foreground: oklch(0.91 0.03 90);
+    --primary: oklch(0.76 0.09 195);
+    --primary-foreground: oklch(0.19 0.03 215);
+    --secondary: oklch(0.52 0.07 200);
+    --secondary-foreground: oklch(0.97 0.015 90);
+    --muted: oklch(0.3 0.025 215);
+    --muted-foreground: oklch(0.75 0.03 90);
+    --accent: oklch(0.73 0.12 45);
+    --accent-foreground: oklch(0.19 0.03 35);
+    --destructive: oklch(0.68 0.16 28);
+    --destructive-foreground: oklch(0.19 0.03 35);
+    --border: oklch(0.36 0.028 215);
+    --input: oklch(0.38 0.028 215);
+    --ring: oklch(0.76 0.09 195);
+    --font-sans: "Outfit", "Helvetica Neue", Arial, Helvetica, sans-serif;
+    --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-mono: "Fira Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
+    --radius: 0.75rem;
+    --shadow-x: 0;
+    --shadow-y: 1px;
+    --shadow-blur: 3px;
+    --shadow-spread: 0px;
+    --shadow-opacity: 0.1;
+    --shadow-color: oklch(0 0 0);
+    --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+    --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+    --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+    --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+    --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+    --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+    --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+    --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 12px 14px -1px hsl(0 0% 0% / 0.1);
+  }
+}
+
+/**
+ * Dark mode logo handling. Partner logos are often dark artwork on a
+ * transparent background, so they get a pale tile. The theme's own default
+ * logo is black, so it is inverted; an uploaded logo is left alone.
+ */
+.dark .card-logo img {
+  background: oklch(0.91 0.03 90);
+  border-radius: calc(var(--radius) - 4px);
+  padding: 0.5rem;
+}
+
+.dark img[src$="/quick_silver/logo-dark.svg"] {
+  filter: invert(1);
+}
+
+@media (prefers-color-scheme: dark) {
+  .scheme-auto .card-logo img {
+    background: oklch(0.91 0.03 90);
+    border-radius: calc(var(--radius) - 4px);
+    padding: 0.5rem;
+  }
+
+  .scheme-auto img[src$="/quick_silver/logo-dark.svg"] {
+    filter: invert(1);
+  }
+}
+
+/**
+ * Full-width accent sections (e.g. blog article bodies). The accent is light
+ * enough in dark mode to glare over a large area, so these use a deep rust.
+ */
+.dark section > .bg-accent.absolute,
+.dark .hero-blog .bg-accent.absolute {
+  background-color: oklch(0.29 0.045 40);
+}
+
+.dark section:has(> .bg-accent.absolute),
+.dark section:has(> .bg-accent.absolute) .text-background:not(.bg-foreground) {
+  color: var(--foreground);
+}
+
+.dark section:has(> .bg-accent.absolute) .text-background a:hover {
+  color: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  .scheme-auto section > .bg-accent.absolute,
+  .scheme-auto .hero-blog .bg-accent.absolute {
+    background-color: oklch(0.29 0.045 40);
+  }
+
+  .scheme-auto section:has(> .bg-accent.absolute),
+  .scheme-auto section:has(> .bg-accent.absolute) .text-background:not(.bg-foreground) {
+    color: var(--foreground);
+  }
+
+  .scheme-auto section:has(> .bg-accent.absolute) .text-background a:hover {
+    color: var(--accent);
+  }
 }

@@ -11,3 +11,4 @@ quick_silver.settings:
             # @see \Drupal\quick_silver\Hook\ThemeHooks::themeSettingsFormAlter()
             - light
             - dark
+            - auto

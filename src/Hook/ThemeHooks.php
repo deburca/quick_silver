@@ -89,6 +89,7 @@ final class ThemeHooks {
       '#options' => [
         'light' => t('Light'),
         'dark' => t('Dark'),
+        'auto' => t("Auto (follow the visitor's system setting)"),
       ],
     ];
     $message = $this->t("See <code>@path</code> to learn how to customize QuickSilver's fonts, colors, and components.", [
